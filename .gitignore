@@ -1,0 +1,5 @@
+venv/
+__pycache__/
+.env
+static/charts/forecast_trend.png
+weather_history.csv

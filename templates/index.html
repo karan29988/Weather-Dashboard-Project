@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A live weather dashboard presenting real-time queries and search history. Built with Flask, Pandas, and Glassmorphism design.">
+    <title>Atmosphere - Weather Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="background-decor">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+    </div>
+    
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <i data-lucide="cloud-lightning" class="logo-icon"></i>
+                <h1>Atmosphere</h1>
+            </div>
+            
+            <div class="header-controls">
+                <div class="unit-toggle-group">
+                    <a href="/?city={{ city }}&units=metric" class="unit-btn {% if units == 'metric' %}active{% endif %}">Metric (°C)</a>
+                    <a href="/?city={{ city }}&units=imperial" class="unit-btn {% if units == 'imperial' %}active{% endif %}">Imperial (°F)</a>
+                </div>
+                <div class="status-badge">
+                    <span class="dot {% if error %}red{% else %}green{% endif %}"></span>
+                    <span>{% if error %}API Error{% else %}Active Connection{% endif %}</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section class="control-panel glass">
+                <form method="GET" action="/" class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" name="city" id="city-input" placeholder="Enter city name... (e.g., Tokyo, Paris)" value="{{ city }}" required autocomplete="off">
+                    <input type="hidden" name="units" value="{{ units }}">
+                    <button type="submit" id="search-btn">
+                        <span>Get Weather</span>
+                        <i data-lucide="arrow-right"></i>
+                    </button>
+                </form>
+                
+                <div class="quick-chips">
+                    <a href="/?city=London&units={{ units }}" class="chip">London</a>
+                    <a href="/?city=New%20York&units={{ units }}" class="chip">New York</a>
+                    <a href="/?city=Tokyo&units={{ units }}" class="chip">Tokyo</a>
+                    <a href="/?city=Sydney&units={{ units }}" class="chip">Sydney</a>
+                    <a href="/?city=Paris&units={{ units }}" class="chip">Paris</a>
+                </div>
+            </section>
+
+            {% if error %}
+            <div class="error-banner glass" id="error-container">
+                <i data-lucide="alert-circle" class="error-icon"></i>
+                <span>{{ error }}</span>
+                <a href="/?units={{ units }}" class="close-error">
+                    <i data-lucide="x"></i>
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="dashboard-grid">
+                
+                <div class="left-column">
+                    <article class="weather-card glass">
+                        {% if weather %}
+                        <div class="weather-main-panel">
+                            <div class="weather-header">
+                                <div class="city-meta">
+                                    <h2>{{ weather.name }} <span class="country-badge">{{ weather.sys.country }}</span></h2>
+                                    <div class="date-text">Current Meteorological Metrics</div>
+                                </div>
+                                <div class="weather-status">
+                                    {% set condition = weather.weather[0].main|lower %}
+                                    {% if 'clear' in condition %}
+                                        <i data-lucide="sun" class="weather-icon-lg"></i>
+                                    {% elif 'cloud' in condition %}
+                                        <i data-lucide="cloud" class="weather-icon-lg"></i>
+                                    {% elif 'rain' in condition %}
+                                        <i data-lucide="cloud-rain" class="weather-icon-lg"></i>
+                                    {% elif 'drizzle' in condition %}
+                                        <i data-lucide="cloud-drizzle" class="weather-icon-lg"></i>
+                                    {% elif 'thunder' in condition %}
+                                        <i data-lucide="cloud-lightning" class="weather-icon-lg"></i>
+                                    {% elif 'snow' in condition %}
+                                        <i data-lucide="snowflake" class="weather-icon-lg"></i>
+                                    {% elif 'mist' in condition or 'fog' in condition or 'haze' in condition %}
+                                        <i data-lucide="cloud-fog" class="weather-icon-lg"></i>
+                                    {% else %}
+                                        <i data-lucide="wind" class="weather-icon-lg"></i>
+                                    {% endif %}
+                                    <span class="desc">{{ weather.weather[0].description }}</span>
+                                </div>
+                            </div>
+
+                            <div class="temp-display">
+                                <div class="temp-block">
+                                    <span class="main-temp">{{ weather.main.temp|round }}</span>
+                                    <span class="temp-unit">{{ temp_symbol }}</span>
+                                </div>
+                                <div class="feels-like">Feels like <strong>{{ weather.main.feels_like|round }}{{ temp_symbol }}</strong></div>
+                            </div>
+
+                            <div class="weather-details-grid">
+                                <div class="detail-item">
+                                    <i data-lucide="droplets"></i>
+                                    <span class="value">{{ weather.main.humidity }}%</span>
+                                    <span class="label">Humidity</span>
+                                </div>
+                                <div class="detail-item">
+                                    <i data-lucide="wind"></i>
+                                    <span class="value">{{ weather.wind.speed }} {{ wind_symbol }}</span>
+                                    <span class="label">Wind Speed</span>
+                                </div>
+                                <div class="detail-item">
+                                    <i data-lucide="gauge"></i>
+                                    <span class="value">{{ weather.main.pressure }} hPa</span>
+                                    <span class="label">Pressure</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="welcome-card-content">
+                            <i data-lucide="cloud-sun" class="welcome-icon"></i>
+                            <h2>Explore Global Weather</h2>
+                            <p>Search for a city above to view real-time meteorological metrics, temperature trends, and analytics data.</p>
+                        </div>
+                        {% endif %}
+                    </article>
+
+                    {% if chart_exists %}
+                    <article class="chart-card glass">
+                        <div class="chart-container">
+                            <img src="{{ url_for('static', filename='charts/forecast_trend.png') }}?cb={{ range(1, 10000)|random }}" alt="24-Hour Forecast Chart">
+                        </div>
+                    </article>
+                    {% endif %}
+
+                    {% if forecast %}
+                    <section class="forecast-section glass">
+                        <h3>5-Day Outlook</h3>
+                        <div class="forecast-grid">
+                            {% for day in forecast %}
+                            <div class="forecast-day-card">
+                                <div class="day-name">{{ day.day }}</div>
+                                <div class="day-date">{{ day.date }}</div>
+                                <div class="forecast-icon">
+                                    {% set day_cond = day.condition|lower %}
+                                    {% if 'clear' in day_cond %}
+                                        <i data-lucide="sun"></i>
+                                    {% elif 'cloud' in day_cond %}
+                                        <i data-lucide="cloud"></i>
+                                    {% elif 'rain' in day_cond %}
+                                        <i data-lucide="cloud-rain"></i>
+                                    {% elif 'drizzle' in day_cond %}
+                                        <i data-lucide="cloud-drizzle"></i>
+                                    {% elif 'thunder' in day_cond %}
+                                        <i data-lucide="cloud-lightning"></i>
+                                    {% elif 'snow' in day_cond %}
+                                        <i data-lucide="snowflake"></i>
+                                    {% elif 'mist' in day_cond or 'fog' in day_cond or 'haze' in day_cond %}
+                                        <i data-lucide="cloud-fog"></i>
+                                    {% else %}
+                                        <i data-lucide="wind"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="day-temp">{{ day.temp }}{{ temp_symbol }}</div>
+                                <div class="day-desc">{{ day.description }}</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                    {% endif %}
+                </div>
+
+                <div class="right-column">
+                    <section class="analytics-card glass">
+                        <div class="card-header">
+                            <div class="title-group">
+                                <i data-lucide="line-chart" class="header-icon purple"></i>
+                                <h2>Data Analytics</h2>
+                            </div>
+                            <span class="pill-badge">Live CSV Insights</span>
+                        </div>
+                        
+                        <div class="analytics-stats-grid">
+                            <div class="stat-box">
+                                <span class="stat-value">{{ analytics.total_queries }}</span>
+                                <span class="stat-label">Total Searches</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-value truncate" title="{{ analytics.most_popular_city }}">{{ analytics.most_popular_city }}</span>
+                                <span class="stat-label">Most Searched City</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-value">
+                                    {% if analytics.avg_temp_c != 'N/A' %}{{ analytics.avg_temp_c }}{{ temp_symbol }}{% else %}N/A{% endif %}
+                                </span>
+                                <span class="stat-label">Average Temp</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-value">
+                                    {% if analytics.avg_humidity != 'N/A' %}{{ analytics.avg_humidity }}%{% else %}N/A{% endif %}
+                                </span>
+                                <span class="stat-label">Avg Humidity</span>
+                            </div>
+                        </div>
+
+                        <div class="analytics-detail-rows">
+                            <div class="detail-row">
+                                <span class="label"><i data-lucide="trending-up"></i> Hottest Query:</span>
+                                <span class="val">
+                                    {% if analytics.max_temp_c != 'N/A' %}
+                                        <strong>{{ analytics.max_temp_c }}{{ temp_symbol }}</strong> ({{ analytics.max_temp_city }})
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label"><i data-lucide="trending-down"></i> Coldest Query:</span>
+                                <span class="val">
+                                    {% if analytics.min_temp_c != 'N/A' %}
+                                        <strong>{{ analytics.min_temp_c }}{{ temp_symbol }}</strong> ({{ analytics.min_temp_city }})
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="history-card glass">
+                        <div class="card-header">
+                            <div class="title-group">
+                                <i data-lucide="history" class="header-icon purple"></i>
+                                <h2>Search Logs</h2>
+                            </div>
+                            <form method="POST" action="/" class="clear-form">
+                                <input type="hidden" name="action" value="clear">
+                                <button type="submit" class="btn-clear" onclick="return confirm('Are you sure you want to clear your search logs?');" {% if not history %}disabled{% endif %}>
+                                    <i data-lucide="trash-2"></i>
+                                    <span>Clear Log</span>
+                                </button>
+                            </form>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>City</th>
+                                        <th>Temp</th>
+                                        <th>Condition</th>
+                                        <th>Humidity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if history %}
+                                        {% for item in history %}
+                                        <tr>
+                                            <td>
+                                                <div class="history-time">{{ item.timestamp.split(' ')[1][:5] }}</div>
+                                            </td>
+                                            <td>
+                                                <a href="/?city={{ item.city }}&units={{ units }}" class="history-city-name">
+                                                    <i data-lucide="map-pin"></i>
+                                                    {{ item.city }}, {{ item.country }}
+                                                </a>
+                                            </td>
+                                            <td>
+                                                <span class="history-temp">
+                                                    {% if units == 'imperial' %}
+                                                        {{ ((item.temp_c * 9/5) + 32)|round }}{{ temp_symbol }}
+                                                    {% else %}
+                                                        {{ item.temp_c|round }}{{ temp_symbol }}
+                                                    {% endif %}
+                                                </span>
+                                            </td>
+                                            <td style="text-transform: capitalize;">{{ item.description }}</td>
+                                            <td>{{ item.humidity }}%</td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="5" class="no-history">No queries logged yet. Search a city to build history.</td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+                
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
